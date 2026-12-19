@@ -178,3 +178,44 @@ export function shareUrl(id) {
 export function ownerUrl(id, d) {
   return `${location.origin}${BASE}/t/${id}#k=${d}`
 }
+
+// ---------------------------------------------------------------------------
+// Realtime channel (Broadcast only: never touches table RLS or secret payloads)
+// ---------------------------------------------------------------------------
+const channels = new Map()
+
+export function subscribeTree(treeId, onPing) {
+  if (isDemo) {
+    const fn = (e) => {
+      if (e.key === DB_KEY) onPing()
+    }
+    window.addEventListener('storage', fn)
+    return () => window.removeEventListener('storage', fn)
+  }
+  const ch = supabase
+    .channel(`tree:${treeId}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'update' }, () => onPing())
+    .subscribe()
+  channels.set(treeId, ch)
+  return () => {
+    channels.delete(treeId)
+    supabase.removeChannel(ch)
+  }
+}
+
+export function broadcastTree(treeId) {
+  if (isDemo) return
+  const existing = channels.get(treeId)
+  if (existing) {
+    existing.send({ type: 'broadcast', event: 'update', payload: { ts: Date.now() } })
+    return
+  }
+  const tmp = supabase.channel(`tree:${treeId}`)
+  tmp.subscribe((status) => {
+    if (status === 'SUBSCRIBED') {
+      tmp.send({ type: 'broadcast', event: 'update', payload: { ts: Date.now() } }).finally(() => {
+        supabase.removeChannel(tmp)
+      })
+    }
+  })
+}

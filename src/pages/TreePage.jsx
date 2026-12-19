@@ -7,7 +7,7 @@ import ShareModal from '../components/ShareModal'
 import TreeEditor from '../components/TreeEditor'
 import { Countdown, Sheet, Toast, useNow, splitTime } from '../components/ui'
 import { IconEdit, IconGift, IconList, IconMail, IconMenu, IconPlus, IconShare, IconTree } from '../components/Icons'
-import { api, getOwned, saveOwned, isDemo } from '../lib/api'
+import { api, broadcastTree, getOwned, saveOwned, subscribeTree, isDemo } from '../lib/api'
 import { decryptWith, encryptFor, ownerToken, verifyOwnerKey, hasCrypto } from '../lib/crypto'
 import { normalizeConfig, normalizeLook } from '../lib/options'
 
@@ -42,6 +42,7 @@ export default function TreePage() {
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState('')
   const hlTimer = useRef()
+  const knownIds = useRef(new Set())
 
   const now = useNow(offset)
   const unlockAt = tree ? new Date(tree.unlock_at).getTime() : Infinity
@@ -60,6 +61,7 @@ export default function TreePage() {
         t.config = normalizeConfig(t.config)
         setTree(t)
         setOffset(new Date(t.now).getTime() - Date.now())
+        knownIds.current = new Set(t.gifts.map((g) => g.id))
         setGifts(
           t.gifts.map((g, i) => ({
             ...g,
@@ -137,6 +139,79 @@ export default function TreePage() {
     }
   }, [isOwner, unlocked, tree, ownerD, contents, id])
 
+  // ---- live realtime sync (broadcast + gentle fallback poll) ---------------
+  useEffect(() => {
+    if (status !== 'ready') return
+    let alive = true
+    let busy = false
+
+    async function sync() {
+      if (busy || !alive || document.visibilityState === 'hidden') return
+      busy = true
+      try {
+        const t = await api.getTree(id)
+        if (!alive || !t) return
+        t.config = normalizeConfig(t.config)
+        setTree((prev) => (prev ? { ...prev, name: t.name, config: t.config, unlock_at: t.unlock_at } : t))
+        const added = t.gifts.filter((g) => !knownIds.current.has(g.id))
+        if (added.length) {
+          added.forEach((g) => knownIds.current.add(g.id))
+          setGifts((prev) => [
+            ...prev.map((p) => {
+              const latest = t.gifts.find((x) => x.id === p.id)
+              return latest ? { ...p, opened: p.opened || !!latest.opened } : p
+            }),
+            ...added.map((g, idx) => ({
+              ...g,
+              look: normalizeLook(g.kind, g.look),
+              opened: !!g.opened,
+              delay: 0.15 + idx * 0.25,
+            })),
+          ])
+          const first = added[0]
+          setToast(added.length > 1 ? `${added.length} new surprises arrived!` : first.kind === 'letter' ? 'A new letter arrived!' : 'A new gift arrived!')
+          // trigger decryption refresh for owner if already unlocked
+          setContents((cur) => (cur ? null : cur))
+        } else {
+          // sync opened states across devices
+          const serverOpened = t.gifts.filter((g) => g.opened).map((g) => g.id)
+          if (serverOpened.length) {
+            setGifts((prev) => prev.map((p) => (serverOpened.includes(p.id) ? { ...p, opened: true } : p)))
+            setOpened((prev) => {
+              let changed = false
+              const next = new Set(prev)
+              serverOpened.forEach((gid) => {
+                if (!next.has(gid)) {
+                  next.add(gid)
+                  changed = true
+                }
+              })
+              if (changed) localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
+              return changed ? next : prev
+            })
+          }
+        }
+      } catch {
+        /* ignore transient network hiccup */
+      } finally {
+        busy = false
+      }
+    }
+
+    const unsub = subscribeTree(id, sync)
+    const timer = setInterval(sync, 8000)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') sync()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      alive = false
+      unsub()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [id, status])
+
   const flash = useCallback((gid) => {
     setHighlight(gid)
     clearTimeout(hlTimer.current)
@@ -167,7 +242,9 @@ export default function TreePage() {
   async function sendGift(kind, look, content) {
     const payload = await encryptFor(tree.public_key, content)
     const row = await api.sendGift(id, kind, look, payload)
-    setGifts((gs) => [...gs, { ...row, look: normalizeLook(kind, row.look || look), delay: 0.15 }])
+    knownIds.current.add(row.id)
+    setGifts((gs) => [...gs, { ...row, look: normalizeLook(kind, row.look || look), opened: false, delay: 0.15 }])
+    broadcastTree(id)
     setSheet(null)
     setPreview(null)
     setSentCount((c) => c + 1)
@@ -185,6 +262,7 @@ export default function TreePage() {
     if (ownerD) {
       ownerToken(ownerD)
         .then((token) => api.markOpened(id, token, gid))
+        .then(() => broadcastTree(id))
         .catch(() => {})
     }
   }
