@@ -137,7 +137,7 @@ export default function TreePage() {
     (g) => {
       flash(g.id)
       if (!isOwner) {
-        setToast(g.kind === 'letter' ? `Sealed — only ${ownerName} can read this.` : `Locked — only ${ownerName} can open this on Dec 25.`)
+        setToast(g.kind === 'letter' ? `Sealed. Only ${ownerName} can read this.` : `Locked. Only ${ownerName} can open this on Dec 25.`)
         return
       }
       if (!unlocked) {

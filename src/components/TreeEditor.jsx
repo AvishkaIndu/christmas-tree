@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Scene from '../three/Scene'
 import { PaletteGrid, Segmented, Toggle } from './ui'
-import { IconBack, IconTree, IconLights, IconBauble, IconStar, IconScene, IconHeart, IconSnow, IconBow, IconLock } from './Icons'
+import { IconBack, IconTree, IconLights, IconBauble, IconStar, IconScene, IconHeart, IconSnow, IconBow } from './Icons'
 import { TREE_COLORS, LIGHT_SETS, LIGHT_MODES, ORNAMENT_SETS, TOPPERS, SCENES, normalizeConfig } from '../lib/options'
 
 const TABS = [
@@ -106,10 +106,6 @@ export default function TreeEditor({ initialName = '', initialConfig, submitLabe
         </div>
 
         <div className="editor-foot">
-          <div className="editor-privacy">
-            <IconLock size={12} />
-            <span>100% private · End-to-end encrypted — not even admins can read gifts</span>
-          </div>
           <div className="name-row">
             <input
               className="name-input"

@@ -50,7 +50,7 @@ export default function Home() {
           <div className="privacy-badge">
             <IconLock size={13} />
             <span>
-              <b>100% Private</b> · End-to-end encrypted — only you can read your gifts on Dec 25
+              <b>100% Private.</b> All gifts &amp; letters are encrypted, so only you can read them on Dec 25.
               {isDemo && ' (Local demo)'}
             </span>
           </div>

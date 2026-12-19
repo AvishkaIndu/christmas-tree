@@ -67,7 +67,7 @@ export default function ShareModal({ id, d, name, created, onClose }) {
             somewhere safe and <b>don't share it</b>.
           </p>
           <button type="button" className="btn subtle-fill" onClick={() => copy('secret', secret)}>
-            {copied === 'secret' ? <><IconCheck size={15} /> Copied — keep it safe</> : <><IconCopy size={15} /> Copy secret link</>}
+            {copied === 'secret' ? <><IconCheck size={15} /> Copied! Keep it safe</> : <><IconCopy size={15} /> Copy secret link</>}
           </button>
         </div>
       )}
