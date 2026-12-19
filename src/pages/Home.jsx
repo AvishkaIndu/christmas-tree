@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Scene from '../three/Scene'
+import { IconLock, IconTree } from '../components/Icons'
 import { DEFAULT_TREE } from '../lib/options'
 import { getOwned, isDemo } from '../lib/api'
 
@@ -26,26 +27,29 @@ export default function Home() {
       </div>
       <div className="overlay home">
         <div className="home-top">
+          <div className="eyebrow">Christmas 2026</div>
           <h1 className="title">Present me a gift</h1>
-          <p className="tagline">Decorate your own Christmas tree, share the link, and let everyone leave gifts &amp; letters under it. 🎄</p>
+          <p className="tagline">Decorate a 3D tree, share your link, and collect secret gifts &amp; letters to open on Dec 25.</p>
         </div>
+
         <div className="home-bottom">
           <button className="btn primary big" onClick={() => nav('/create')}>
-            ✨ Create your Christmas tree
+            <IconTree size={18} />
+            Create your tree
           </button>
           {owned.length > 0 && (
             <div className="my-trees">
-              <span>Your trees:</span>
+              <span>Your trees</span>
               {owned.map(([id, o]) => (
-                <Link key={id} to={`/t/${id}`} className="chip on">
-                  🎄 {o.name || id}
+                <Link key={id} to={`/t/${id}`} className="tree-pill">
+                  {o.name || id}
                 </Link>
               ))}
             </div>
           )}
           <p className="fineprint">
-            🔐 Messages are end-to-end encrypted · 🎁 Gifts open on Dec 25
-            {isDemo && <><br />⚠️ Demo mode: data is stored only in this browser.</>}
+            <IconLock size={12} /> End-to-end encrypted · Unlocks Dec 25
+            {isDemo && ' · Local demo'}
           </p>
         </div>
       </div>

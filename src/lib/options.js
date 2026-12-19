@@ -34,10 +34,10 @@ export const ORNAMENT_SETS = {
 }
 
 export const TOPPERS = {
-  star: { label: '⭐ Star' },
-  heart: { label: '❤️ Heart' },
-  snowflake: { label: '❄️ Snowflake' },
-  bow: { label: '🎀 Bow' },
+  star: { label: 'Star' },
+  heart: { label: 'Heart' },
+  snowflake: { label: 'Snowflake' },
+  bow: { label: 'Bow' },
 }
 
 export const SCENES = {

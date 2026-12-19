@@ -6,6 +6,7 @@ import Reveal from '../components/Reveal'
 import ShareModal from '../components/ShareModal'
 import TreeEditor from '../components/TreeEditor'
 import { Countdown, Sheet, Toast, useNow, splitTime } from '../components/ui'
+import { IconEdit, IconGift, IconList, IconMail, IconMenu, IconPlus, IconShare, IconTree } from '../components/Icons'
 import { api, getOwned, saveOwned, isDemo } from '../lib/api'
 import { decryptWith, encryptFor, ownerToken, verifyOwnerKey, hasCrypto } from '../lib/crypto'
 import { normalizeConfig, normalizeLook } from '../lib/options'
@@ -25,11 +26,11 @@ export default function TreePage() {
   const nav = useNavigate()
 
   const [tree, setTree] = useState(null)
-  const [status, setStatus] = useState('loading') // loading | ready | missing | error
+  const [status, setStatus] = useState('loading')
   const [gifts, setGifts] = useState([])
   const [offset, setOffset] = useState(0)
   const [ownerD, setOwnerD] = useState(null)
-  const [contents, setContents] = useState(null) // id -> decrypted content
+  const [contents, setContents] = useState(null)
   const [sheet, setSheet] = useState(location.state?.created ? 'share' : null)
   const [created] = useState(!!location.state?.created)
   const [preview, setPreview] = useState(null)
@@ -48,7 +49,6 @@ export default function TreePage() {
   const isOwner = !!ownerD
   const ownerName = tree?.name || ''
 
-  // ---- load tree ---------------------------------------------------------
   useEffect(() => {
     let alive = true
     setStatus('loading')
@@ -78,7 +78,6 @@ export default function TreePage() {
     }
   }, [id])
 
-  // ---- figure out if this device is the owner ------------------------------
   useEffect(() => {
     if (!tree || !hasCrypto()) return
     let alive = true
@@ -94,7 +93,6 @@ export default function TreePage() {
       } else if (fromHash) {
         setToast('That owner link is not valid for this tree.')
       }
-      // remove the secret from the address bar so it isn't shared by accident
       if (fromHash) history.replaceState(null, '', location.pathname)
     })
     return () => {
@@ -102,7 +100,6 @@ export default function TreePage() {
     }
   }, [tree?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- owner: fetch + decrypt contents once unlocked ------------------------
   useEffect(() => {
     if (!isOwner || !unlocked || !tree || contents) return
     let alive = true
@@ -136,21 +133,20 @@ export default function TreePage() {
     hlTimer.current = setTimeout(() => setHighlight(null), 700)
   }, [])
 
-  // ---- interactions ----------------------------------------------------------
   const onItemTap = useCallback(
     (g) => {
       flash(g.id)
       if (!isOwner) {
-        setToast(g.kind === 'letter' ? `✉️ Sealed! Only ${ownerName} can read this.` : `🔒 Only ${ownerName} can open this on Christmas Day.`)
+        setToast(g.kind === 'letter' ? `Sealed — only ${ownerName} can read this.` : `Locked — only ${ownerName} can open this on Dec 25.`)
         return
       }
       if (!unlocked) {
         const t = splitTime(unlockAt - now)
-        setToast(`🔒 Opens on Christmas Day · ${t.d}d ${t.h}h to go!`)
+        setToast(`Opens on Christmas Day · ${t.d}d ${t.h}h left`)
         return
       }
       if (!contents) {
-        setToast('Unwrapping… one sec 🎁')
+        setToast('Unwrapping… one moment')
         return
       }
       setReveal(g)
@@ -185,7 +181,7 @@ export default function TreePage() {
       setTree((t) => ({ ...t, name, config: normalizeConfig(config) }))
       saveOwned(id, ownerD, name)
       setSheet(null)
-      setToast('Tree updated ✨')
+      setToast('Tree updated')
     } catch (e) {
       setEditError(e.message)
     }
@@ -197,29 +193,27 @@ export default function TreePage() {
     [gifts]
   )
 
-  // ---- render ------------------------------------------------------------------
   if (status === 'loading') {
     return (
       <div className="center-screen">
-        <div className="spinner">🎄</div>
-        <p>Finding the tree…</p>
+        <div className="spinner-ring" />
+        <p className="muted">Loading tree…</p>
       </div>
     )
   }
   if (status === 'missing' || status === 'error') {
     return (
       <div className="center-screen">
-        <div className="big-emoji">{status === 'missing' ? '🌲' : '⚠️'}</div>
         <h2>{status === 'missing' ? "This tree doesn't exist" : 'Could not load the tree'}</h2>
         <p className="muted">
           {status === 'missing'
             ? isDemo
-              ? 'Demo mode only stores trees in the browser where they were made.'
+              ? 'Demo mode only stores trees in the browser where they were created.'
               : 'Check the link and try again.'
             : 'Please check your connection and try again.'}
         </p>
         <Link className="btn primary" to="/create">
-          ✨ Create your own tree
+          <IconTree size={18} /> Create your own tree
         </Link>
       </div>
     )
@@ -230,7 +224,7 @@ export default function TreePage() {
       <TreeEditor
         initialName={tree.name}
         initialConfig={tree.config}
-        submitLabel="Save changes ✨"
+        submitLabel="Save"
         busy={editBusy}
         error={editError}
         onSubmit={saveEdit}
@@ -258,15 +252,20 @@ export default function TreePage() {
         <div className="overlay">
           <header className="topbar">
             <div className="topbar-title">
-              <h1>{ownerName}'s Christmas Tree</h1>
+              <h1>{ownerName}'s Tree</h1>
               <div className="counts">
-                <span>🎁 {counts.gifts}</span>
-                <span>✉️ {counts.letters}</span>
+                <span>
+                  <IconGift size={14} /> {counts.gifts}
+                </span>
+                <span className="counts-sep" />
+                <span>
+                  <IconMail size={14} /> {counts.letters}
+                </span>
               </div>
             </div>
             {isOwner && (
               <button className="icon-btn" onClick={() => setSheet('menu')} aria-label="Menu">
-                ☰
+                <IconMenu size={18} />
               </button>
             )}
           </header>
@@ -274,37 +273,37 @@ export default function TreePage() {
           <div className="bottom">
             {!unlocked ? (
               <div className="glass countdown-card">
-                <div className="cd-label">{isOwner ? 'Your gifts open in' : 'Gifts open on Christmas Day'}</div>
+                <div className="cd-label">{isOwner ? 'Unlocks in' : 'Opens on Dec 25'}</div>
                 <Countdown ms={unlockAt - now} />
               </div>
             ) : (
               <div className="glass xmas-card">
-                🎄 <b>Merry Christmas!</b>{' '}
-                {isOwner ? (unopened ? `Tap a gift or letter to open it (${unopened} unopened)` : 'All opened! 💖') : `It's Christmas Day!`}
+                <b>Merry Christmas!</b>{' '}
+                {isOwner ? (unopened ? `Tap a gift or letter to open (${unopened} left)` : 'All gifts opened') : "It's Christmas Day"}
               </div>
             )}
 
             {isOwner ? (
               <div className="row">
                 <button className="btn primary grow" onClick={() => setSheet('share')}>
-                  📤 Share my tree
+                  <IconShare size={17} /> Share tree
                 </button>
                 <button className="btn ghost" onClick={() => setSheet('list')}>
-                  📜 List
+                  <IconList size={17} /> List
                 </button>
               </div>
             ) : (
               <>
                 <div className="row">
                   <button className="btn primary grow" onClick={() => setSheet('gift')}>
-                    🎁 Present a gift
+                    <IconGift size={17} /> Send a gift
                   </button>
-                  <button className="btn red grow" onClick={() => setSheet('letter')}>
-                    ✉️ Write a letter
+                  <button className="btn secondary grow" onClick={() => setSheet('letter')}>
+                    <IconMail size={17} /> Write letter
                   </button>
                 </div>
                 <Link to="/create" className="link-cta">
-                  ✨ Create your own Christmas tree
+                  Create your own tree →
                 </Link>
               </>
             )}
@@ -333,16 +332,18 @@ export default function TreePage() {
       {sheet === 'sent' && (
         <div className="modal-back" onClick={() => setSheet(null)}>
           <div className="modal sent" onClick={(e) => e.stopPropagation()}>
-            <div className="big-emoji">🎉</div>
-            <h2>Delivered!</h2>
+            <div className="modal-icon">
+              <IconGift size={22} />
+            </div>
+            <h2>Delivered</h2>
             <p className="muted">
-              Your surprise is waiting under {ownerName}'s tree. They'll open it on Christmas Day.
+              Your surprise is waiting under {ownerName}'s tree. They'll be able to open it on Christmas Day.
             </p>
             <button className="btn ghost" onClick={() => setSheet(null)}>
               Send another
             </button>
             <button className="btn primary big" onClick={() => nav('/create')}>
-              ✨ Create your own tree
+              <IconTree size={18} /> Create your own tree
             </button>
           </div>
         </div>
@@ -351,11 +352,21 @@ export default function TreePage() {
       {sheet === 'menu' && (
         <div className="modal-back" onClick={() => setSheet(null)}>
           <div className="sheet menu" onClick={(e) => e.stopPropagation()}>
-            <button className="menu-item" onClick={() => setSheet('share')}>📤 Share link &amp; secret key</button>
-            <button className="menu-item" onClick={() => setSheet('edit')}>🎨 Edit my tree</button>
-            <button className="menu-item" onClick={() => setSheet('list')}>📜 All gifts &amp; letters</button>
-            <button className="menu-item" onClick={() => nav('/create')}>➕ Make another tree</button>
-            <button className="menu-item muted" onClick={() => setSheet(null)}>Close</button>
+            <button className="menu-item" onClick={() => setSheet('share')}>
+              <IconShare size={18} /> Share link &amp; secret key
+            </button>
+            <button className="menu-item" onClick={() => setSheet('edit')}>
+              <IconEdit size={18} /> Edit tree
+            </button>
+            <button className="menu-item" onClick={() => setSheet('list')}>
+              <IconList size={18} /> All gifts &amp; letters
+            </button>
+            <button className="menu-item" onClick={() => nav('/create')}>
+              <IconPlus size={18} /> Create another tree
+            </button>
+            <button className="menu-item muted" onClick={() => setSheet(null)}>
+              Close
+            </button>
           </div>
         </div>
       )}
@@ -364,11 +375,11 @@ export default function TreePage() {
         <div className="modal-back" onClick={() => setSheet(null)}>
           <div onClick={(e) => e.stopPropagation()} className="list-wrap">
             <Sheet title={`Gifts & letters (${gifts.length})`} onClose={() => setSheet(null)}>
-              {gifts.length === 0 && <p className="muted center">No gifts yet. Share your link! 📤</p>}
+              {gifts.length === 0 && <p className="muted center">No gifts yet. Share your link to collect some.</p>}
               <ul className="gift-list">
                 {gifts.map((g, i) => {
                   const c = contents?.[g.id]
-                  const fromName = c ? (c.anonymous || !c.name ? 'Secret Santa 🤫' : c.name) : null
+                  const fromName = c ? (c.anonymous || !c.name ? 'Secret Santa' : c.name) : null
                   return (
                     <li key={g.id}>
                       <button
@@ -377,12 +388,12 @@ export default function TreePage() {
                           onItemTap(g)
                         }}
                       >
-                        <span className="gl-icon" style={{ background: g.kind === 'gift' ? g.look.color : '#fbf3df' }}>
-                          {g.kind === 'gift' ? '🎁' : '✉️'}
+                        <span className="gl-icon" style={{ background: g.kind === 'gift' ? g.look.color : '#f3ead7', color: g.kind === 'gift' ? '#fff' : '#5b3a1e' }}>
+                          {g.kind === 'gift' ? <IconGift size={18} /> : <IconMail size={18} />}
                         </span>
                         <span className="gl-text">
                           <b>{fromName || (g.kind === 'gift' ? `Gift #${i + 1}` : `Letter #${i + 1}`)}</b>
-                          <small>{unlocked ? (opened.has(g.id) ? 'Opened' : 'Tap to open') : '🔒 Sealed until Dec 25'}</small>
+                          <small>{unlocked ? (opened.has(g.id) ? 'Opened' : 'Tap to open') : 'Sealed until Dec 25'}</small>
                         </span>
                         {unlocked && !opened.has(g.id) && <span className="gl-new">NEW</span>}
                       </button>

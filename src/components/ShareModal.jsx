@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Modal, copyText } from './ui'
+import { IconCheck, IconCopy, IconLock, IconShare } from './Icons'
 import { shareUrl, ownerUrl } from '../lib/api'
 
 export default function ShareModal({ id, d, name, created, onClose }) {
@@ -24,14 +25,16 @@ export default function ShareModal({ id, d, name, created, onClose }) {
 
   return (
     <Modal onClose={onClose} className="share">
-      <div className="big-emoji">{created ? '🎉' : '🎁'}</div>
-      <h2>{created ? 'Your tree is ready!' : 'Share your tree'}</h2>
-      <p className="muted">Send this link to friends and family. They can leave gifts and letters under your tree.</p>
+      <div className="modal-icon">
+        <IconShare size={22} />
+      </div>
+      <h2>{created ? 'Your tree is ready' : 'Share your tree'}</h2>
+      <p className="muted">Send this link to friends and family so they can leave gifts and letters under your tree.</p>
 
       <div className="link-box">
         <span>{link.replace(/^https?:\/\//, '')}</span>
-        <button className="btn small" onClick={() => copy('share', link)}>
-          {copied === 'share' ? 'Copied ✓' : 'Copy'}
+        <button type="button" className="btn small" onClick={() => copy('share', link)}>
+          {copied === 'share' ? <><IconCheck size={14} /> Copied</> : <><IconCopy size={14} /> Copy</>}
         </button>
       </div>
 
@@ -48,21 +51,23 @@ export default function ShareModal({ id, d, name, created, onClose }) {
           Facebook
         </a>
         {typeof navigator !== 'undefined' && navigator.share && (
-          <button className="btn ghost" onClick={nativeShare}>
-            More…
+          <button type="button" className="btn ghost" onClick={nativeShare}>
+            More
           </button>
         )}
       </div>
 
       {secret && (
         <div className={'secret-box' + (created ? ' pulse' : '')}>
-          <h4>🔑 Your secret owner link</h4>
+          <h4>
+            <IconLock size={14} /> Secret owner link
+          </h4>
           <p>
-            This is the <b>only</b> key that can open your gifts. It's saved on this phone, but save a copy too
-            (e.g. send it to yourself). <b>Don't share it!</b>
+            This is the <b>only</b> key that can open your gifts on Dec 25. It's saved on this device, but save a backup
+            somewhere safe and <b>don't share it</b>.
           </p>
-          <button className="btn gold" onClick={() => copy('secret', secret)}>
-            {copied === 'secret' ? 'Copied ✓ Keep it safe!' : 'Copy my secret link'}
+          <button type="button" className="btn subtle-fill" onClick={() => copy('secret', secret)}>
+            {copied === 'secret' ? <><IconCheck size={15} /> Copied — keep it safe</> : <><IconCopy size={15} /> Copy secret link</>}
           </button>
         </div>
       )}

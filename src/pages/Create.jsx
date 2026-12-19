@@ -32,7 +32,7 @@ export default function Create() {
   return (
     <TreeEditor
       initialConfig={DEFAULT_TREE}
-      submitLabel="Create my tree 🎄"
+      submitLabel="Create"
       busy={busy}
       error={error}
       onSubmit={create}
