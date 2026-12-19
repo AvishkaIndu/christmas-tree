@@ -47,10 +47,13 @@ export default function Home() {
               ))}
             </div>
           )}
-          <p className="fineprint">
-            <IconLock size={12} /> End-to-end encrypted · Unlocks Dec 25
-            {isDemo && ' · Local demo'}
-          </p>
+          <div className="privacy-badge">
+            <IconLock size={13} />
+            <span>
+              <b>100% Private</b> · End-to-end encrypted — only you can read your gifts on Dec 25
+              {isDemo && ' (Local demo)'}
+            </span>
+          </div>
         </div>
       </div>
     </div>

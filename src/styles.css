@@ -95,16 +95,37 @@ h1, h2, h3, h4, p { margin: 0; }
 .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
 .center { text-align: center; }
 .big-emoji { font-size: 44px; text-align: center; line-height: 1.1; }
-.fineprint {
+.privacy-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(12, 14, 18, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+}
+.privacy-badge svg { flex: none; color: #4ade80; }
+.privacy-badge b { color: #fff; font-weight: 600; }
+
+.editor-privacy {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
-  margin-top: 12px;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
 }
+.editor-privacy svg { flex: none; color: #4ade80; }
 .hint-row {
   display: flex;
   align-items: center;
