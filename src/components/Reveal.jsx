@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Modal } from './ui'
+import { IconGift, IconMail } from './Icons'
 import { itemById, LETTER_PAPERS } from '../lib/options'
 
 function fmtDate(iso) {
   try {
-    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
   } catch {
     return ''
   }
 }
 
-function From({ content }) {
-  return <div className="from">From: <b>{content.anonymous || !content.name ? 'Secret Santa 🤫' : content.name}</b></div>
-}
-
-/** Opening animation + contents of a gift or letter (owner only). */
-export default function Reveal({ item, content, onClose, onOpened }) {
-  const [stage, setStage] = useState('closed') // closed → shaking → open
+/** Opening animation + refined contents view of a gift or letter (owner only). */
+export default function Reveal({ item, content, alreadyOpened = false, onClose, onOpened }) {
+  const [stage, setStage] = useState(alreadyOpened ? 'open' : 'closed') // closed -> shaking -> open
   const isLetter = item.kind === 'letter'
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function Reveal({ item, content, onClose, onOpened }) {
       const t = setTimeout(() => {
         setStage('open')
         onOpened?.(item.id)
-      }, 900)
+      }, 750)
       return () => clearTimeout(t)
     }
   }, [stage]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -32,29 +34,69 @@ export default function Reveal({ item, content, onClose, onOpened }) {
   if (!content) {
     return (
       <Modal onClose={onClose} className="reveal">
-        <div className="big-emoji">😕</div>
-        <p>This one couldn't be opened. It may have been damaged.</p>
+        <div className="modal-icon">
+          {isLetter ? <IconMail size={22} /> : <IconGift size={22} />}
+        </div>
+        <h2>Could not open</h2>
+        <p className="muted">This item could not be decrypted. It may have been damaged.</p>
       </Modal>
     )
   }
 
+  const sender = content.anonymous || !content.name ? 'Secret Santa' : content.name
+  const dateStr = fmtDate(content.sentAt || item.created_at)
+
   if (isLetter) {
     const paper = LETTER_PAPERS[item.look.paper] || LETTER_PAPERS.cream
     return (
-      <Modal onClose={onClose} className="reveal">
+      <Modal onClose={onClose} className={'reveal' + (stage === 'open' ? ' reveal-letter-open' : '')}>
         {stage !== 'open' ? (
-          <div className={'env-wrap ' + stage} onClick={() => stage === 'closed' && setStage('shaking')}>
-            <div className="env" style={{ '--paper': paper.color, '--seal': item.look.seal }}>
-              <div className="env-flap" />
-              <div className="env-seal">❤</div>
+          <div className="unwrap-stage" onClick={() => stage === 'closed' && setStage('shaking')}>
+            <div className={'env-card ' + stage} style={{ '--paper': paper.color, '--seal': item.look.seal }}>
+              <div className="env-body">
+                <div className="env-flap-top" />
+                <div className="env-fold-left" />
+                <div className="env-fold-right" />
+                <div className="env-fold-bottom" />
+                <div className="env-wax">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 21s-7-4.5-9.5-8.5C.5 9.2 2.4 5 6.2 5c2.2 0 3.8 1.2 4.8 2.6C12 6.2 13.6 5 15.8 5c3.8 0 5.7 4.2 3.7 7.5C19 16.5 12 21 12 21z" />
+                  </svg>
+                </div>
+              </div>
             </div>
-            <p className="tap-hint">Tap to open ✉️</p>
+            <div className="unwrap-meta">
+              <h3>A sealed letter</h3>
+              <p className="muted">Tap the wax seal to open and read</p>
+            </div>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={(e) => {
+                e.stopPropagation()
+                if (stage === 'closed') setStage('shaking')
+              }}
+            >
+              Open letter
+            </button>
           </div>
         ) : (
-          <div className="letter-paper" style={{ background: paper.color, color: paper.ink }}>
-            <div className="letter-text">{content.message}</div>
-            <From content={content} />
-            <div className="letter-date">{fmtDate(content.sentAt || item.created_at)}</div>
+          <div className="stationery" style={{ '--paper': paper.color, '--ink': paper.ink, '--seal': item.look.seal }}>
+            <div className="stationery-inner">
+              <div className="stationery-head">
+                <span className="mini-seal" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 21s-7-4.5-9.5-8.5C.5 9.2 2.4 5 6.2 5c2.2 0 3.8 1.2 4.8 2.6C12 6.2 13.6 5 15.8 5c3.8 0 5.7 4.2 3.7 7.5C19 16.5 12 21 12 21z" />
+                  </svg>
+                </span>
+                <span className="stationery-date">{dateStr}</span>
+              </div>
+              <div className="stationery-body">{content.message}</div>
+              <div className="stationery-foot">
+                <span className="stationery-label">From</span>
+                <b>{sender}</b>
+              </div>
+            </div>
           </div>
         )}
       </Modal>
@@ -62,40 +104,69 @@ export default function Reveal({ item, content, onClose, onOpened }) {
   }
 
   const items = (content.items || []).map((id) => itemById[id]).filter(Boolean)
+
   return (
     <Modal onClose={onClose} className="reveal">
-      <div
-        className={'css-gift ' + stage}
-        style={{ '--wrap': item.look.color, '--ribbon': item.look.ribbonColor }}
-        onClick={() => stage === 'closed' && setStage('shaking')}
-      >
-        <div className="burst">
-          {stage === 'open' &&
-            items.map((it, i) => (
-              <span key={it.id} style={{ '--i': i, '--n': items.length }} title={it.label}>
-                {it.e}
-              </span>
-            ))}
+      {stage !== 'open' ? (
+        <div className="unwrap-stage" onClick={() => stage === 'closed' && setStage('shaking')}>
+          <div
+            className={'gift-stage ' + stage}
+            style={{ '--wrap': item.look.color, '--ribbon': item.look.ribbonColor }}
+          >
+            <div className="gift-glow" />
+            <div className="gift-lid">
+              <div className="gift-bow">
+                <span />
+                <span />
+              </div>
+            </div>
+            <div className="gift-body" />
+          </div>
+          <div className="unwrap-meta">
+            <h3>You received a gift</h3>
+            <p className="muted">Tap the box to untie the ribbon</p>
+          </div>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (stage === 'closed') setStage('shaking')
+            }}
+          >
+            Unwrap gift
+          </button>
         </div>
-        <div className="lid">
-          <div className="bow" />
-        </div>
-        <div className="box" />
-      </div>
-      {stage === 'closed' && <p className="tap-hint">Tap the gift to open 🎁</p>}
-      {stage === 'open' && (
-        <div className="gift-card">
+      ) : (
+        <div className="opened-gift">
+          <div className="opened-header">
+            <span className="opened-tag" style={{ '--wrap': item.look.color, '--ribbon': item.look.ribbonColor }}>
+              <IconGift size={15} />
+            </span>
+            <div>
+              <div className="opened-from">
+                From <b>{sender}</b>
+              </div>
+              <div className="opened-date">{dateStr}</div>
+            </div>
+          </div>
+
           {items.length > 0 && (
-            <div className="gift-items">
-              {items.map((it) => (
-                <span key={it.id}>
-                  {it.e} {it.label}
-                </span>
+            <div className="opened-items">
+              {items.map((it, i) => (
+                <div key={it.id} className="opened-tile" style={{ animationDelay: `${i * 70}ms` }}>
+                  <span className="opened-emoji">{it.e}</span>
+                  <span className="opened-label">{it.label}</span>
+                </div>
               ))}
             </div>
           )}
-          {content.message && <p className="gift-msg">{content.message}</p>}
-          <From content={content} />
+
+          {content.message && <div className="opened-msg">{content.message}</div>}
+
+          <button type="button" className="btn ghost big" onClick={onClose}>
+            Done
+          </button>
         </div>
       )}
     </Modal>

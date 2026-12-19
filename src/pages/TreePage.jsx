@@ -64,9 +64,19 @@ export default function TreePage() {
           t.gifts.map((g, i) => ({
             ...g,
             look: normalizeLook(g.kind, g.look),
-            delay: i < 40 ? 0.7 + i * 0.12 : -1,
+            opened: !!g.opened,
+            delay: g.opened ? -1 : i < 40 ? 0.7 + i * 0.12 : -1,
           }))
         )
+        const serverOpened = t.gifts.filter((g) => g.opened).map((g) => g.id)
+        if (serverOpened.length) {
+          setOpened((prev) => {
+            const next = new Set(prev)
+            serverOpened.forEach((gid) => next.add(gid))
+            localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
+            return next
+          })
+        }
         setStatus('ready')
       })
       .catch((e) => {
@@ -171,6 +181,12 @@ export default function TreePage() {
       localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
       return next
     })
+    setGifts((gs) => gs.map((g) => (g.id === gid ? { ...g, opened: true } : g)))
+    if (ownerD) {
+      ownerToken(ownerD)
+        .then((token) => api.markOpened(id, token, gid))
+        .catch(() => {})
+    }
   }
 
   async function saveEdit(name, config) {
@@ -236,12 +252,17 @@ export default function TreePage() {
   const wizardOpen = sheet === 'gift' || sheet === 'letter'
   const unopened = gifts.filter((g) => !opened.has(g.id)).length
 
+  const sceneGifts = useMemo(
+    () => gifts.map((g) => ({ ...g, opened: g.opened || opened.has(g.id) })),
+    [gifts, opened]
+  )
+
   return (
     <div className={'stage' + (wizardOpen ? ' has-sheet' : '')}>
       <div className="canvas-wrap">
         <Scene
           config={tree.config}
-          gifts={gifts}
+          gifts={sceneGifts}
           onItemTap={onItemTap}
           highlight={highlight}
           preview={wizardOpen && preview ? { kind: sheet, look: preview } : null}
@@ -407,7 +428,13 @@ export default function TreePage() {
       )}
 
       {reveal && (
-        <Reveal item={reveal} content={contents?.[reveal.id]} onClose={() => setReveal(null)} onOpened={markOpened} />
+        <Reveal
+          item={reveal}
+          content={contents?.[reveal.id]}
+          alreadyOpened={opened.has(reveal.id) || !!reveal.opened}
+          onClose={() => setReveal(null)}
+          onOpened={markOpened}
+        />
       )}
 
       <Toast message={toast} onDone={() => setToast('')} />

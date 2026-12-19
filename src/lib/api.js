@@ -84,7 +84,7 @@ const demo = {
       now: new Date().toISOString(),
       gifts: db.gifts
         .filter((g) => g.tree_id === id)
-        .map(({ id, kind, look, created_at }) => ({ id, kind, look, created_at })),
+        .map(({ id, kind, look, created_at, opened }) => ({ id, kind, look, created_at, opened: !!opened })),
     }
   },
   async sendGift(treeId, kind, look, payload) {
@@ -119,6 +119,15 @@ const demo = {
     saveDb(db)
     return true
   },
+  async markOpened(treeId, token, giftId) {
+    const db = loadDb()
+    const t = db.trees[treeId]
+    if (!t || (await sha256hex(token)) !== t.owner_hash) throw new Error('Owner key does not match this tree.')
+    const g = db.gifts.find((x) => x.id === giftId && x.tree_id === treeId)
+    if (g) g.opened = true
+    saveDb(db)
+    return true
+  },
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +144,8 @@ export const api = isDemo
       getGifts: (treeId, token) => rpc('get_gifts', { p_tree_id: treeId, p_token: token }),
       updateTree: (treeId, token, name, config) =>
         rpc('update_tree', { p_tree_id: treeId, p_token: token, p_name: name, p_config: config }),
+      markOpened: (treeId, token, giftId) =>
+        rpc('mark_opened', { p_tree_id: treeId, p_token: token, p_gift_id: giftId }),
     }
 
 // ---------------------------------------------------------------------------
