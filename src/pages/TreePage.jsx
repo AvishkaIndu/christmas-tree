@@ -209,6 +209,11 @@ export default function TreePage() {
     [gifts]
   )
 
+  const sceneGifts = useMemo(
+    () => gifts.map((g) => ({ ...g, opened: g.opened || opened.has(g.id) })),
+    [gifts, opened]
+  )
+
   if (status === 'loading') {
     return (
       <div className="center-screen">
@@ -251,11 +256,6 @@ export default function TreePage() {
 
   const wizardOpen = sheet === 'gift' || sheet === 'letter'
   const unopened = gifts.filter((g) => !opened.has(g.id)).length
-
-  const sceneGifts = useMemo(
-    () => gifts.map((g) => ({ ...g, opened: g.opened || opened.has(g.id) })),
-    [gifts, opened]
-  )
 
   return (
     <div className={'stage' + (wizardOpen ? ' has-sheet' : '')}>
