@@ -93,7 +93,7 @@ export default function TreePage() {
       } else if (fromHash) {
         setToast('That owner link is not valid for this tree.')
       }
-      if (fromHash) history.replaceState(null, '', location.pathname)
+      if (fromHash) history.replaceState(null, '', window.location.pathname + window.location.search)
     })
     return () => {
       alive = false
