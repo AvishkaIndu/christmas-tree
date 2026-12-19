@@ -76,8 +76,8 @@ function Ground({ color }) {
     const r = mulberry32(7)
     return Array.from({ length: 14 }, () => {
       const a = r() * Math.PI * 2
-      const d = 4 + r() * 8
-      return { p: [Math.cos(a) * d, -0.05, Math.sin(a) * d - 2], s: [0.8 + r() * 1.8, 0.25 + r() * 0.4, 0.8 + r() * 1.5] }
+      const d = 6.8 + r() * 6.5
+      return { p: [Math.cos(a) * d, -0.05, Math.sin(a) * d], s: [0.8 + r() * 1.8, 0.25 + r() * 0.4, 0.8 + r() * 1.5] }
     })
   }, [])
   const trees = useMemo(() => {

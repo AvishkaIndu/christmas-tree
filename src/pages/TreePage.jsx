@@ -41,6 +41,7 @@ export default function TreePage() {
   const [opened, setOpened] = useState(getOpened)
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState('')
+  const [listFilter, setListFilter] = useState('all')
   const hlTimer = useRef()
   const knownIds = useRef(new Set())
 
@@ -333,7 +334,21 @@ export default function TreePage() {
   }
 
   const wizardOpen = sheet === 'gift' || sheet === 'letter'
-  const unopened = gifts.filter((g) => !opened.has(g.id)).length
+  const unopenedList = sceneGifts.filter((g) => !g.opened)
+  const unopened = unopenedList.length
+  const openedCount = sceneGifts.length - unopened
+  const filteredList = sceneGifts.filter((g) => {
+    if (listFilter === 'unopened') return !g.opened
+    if (listFilter === 'gifts') return g.kind === 'gift'
+    if (listFilter === 'letters') return g.kind === 'letter'
+    return true
+  })
+
+  function openNextUnopened() {
+    const next = sceneGifts.find((g) => !g.opened && g.id !== reveal?.id)
+    if (next) setReveal(next)
+    else setReveal(null)
+  }
 
   return (
     <div className={'stage' + (wizardOpen ? ' has-sheet' : '')}>
@@ -387,8 +402,14 @@ export default function TreePage() {
                 <button className="btn primary grow" onClick={() => setSheet('share')}>
                   <IconShare size={17} /> Share tree
                 </button>
-                <button className="btn ghost" onClick={() => setSheet('list')}>
-                  <IconList size={17} /> List
+                <button
+                  className="btn ghost"
+                  onClick={() => {
+                    setListFilter(unlocked && unopened > 0 ? 'unopened' : 'all')
+                    setSheet('list')
+                  }}
+                >
+                  <IconList size={17} /> List{unlocked && unopened > 0 ? ` (${unopened})` : ''}
                 </button>
               </div>
             ) : (
@@ -457,7 +478,13 @@ export default function TreePage() {
             <button className="menu-item" onClick={() => setSheet('edit')}>
               <IconEdit size={18} /> Edit tree
             </button>
-            <button className="menu-item" onClick={() => setSheet('list')}>
+            <button
+              className="menu-item"
+              onClick={() => {
+                setListFilter(unlocked && unopened > 0 ? 'unopened' : 'all')
+                setSheet('list')
+              }}
+            >
               <IconList size={18} /> All gifts &amp; letters
             </button>
             <button className="menu-item" onClick={() => nav('/create')}>
@@ -473,33 +500,80 @@ export default function TreePage() {
       {sheet === 'list' && (
         <div className="modal-back" onClick={() => setSheet(null)}>
           <div onClick={(e) => e.stopPropagation()} className="list-wrap">
-            <Sheet title={`Gifts & letters (${gifts.length})`} onClose={() => setSheet(null)}>
-              {gifts.length === 0 && <p className="muted center">No gifts yet. Share your link to collect some.</p>}
-              <ul className="gift-list">
-                {gifts.map((g, i) => {
-                  const c = contents?.[g.id]
-                  const fromName = c ? (c.anonymous || !c.name ? 'Secret Santa' : c.name) : null
-                  return (
-                    <li key={g.id}>
-                      <button
-                        onClick={() => {
-                          setSheet(null)
-                          onItemTap(g)
-                        }}
-                      >
-                        <span className="gl-icon" style={{ background: g.kind === 'gift' ? g.look.color : '#f3ead7', color: g.kind === 'gift' ? '#fff' : '#5b3a1e' }}>
-                          {g.kind === 'gift' ? <IconGift size={18} /> : <IconMail size={18} />}
-                        </span>
-                        <span className="gl-text">
-                          <b>{fromName || (g.kind === 'gift' ? `Gift #${i + 1}` : `Letter #${i + 1}`)}</b>
-                          <small>{unlocked ? (opened.has(g.id) ? 'Opened' : 'Tap to open') : 'Sealed until Dec 25'}</small>
-                        </span>
-                        {unlocked && !opened.has(g.id) && <span className="gl-new">NEW</span>}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+            <Sheet
+              title={`Gifts & letters (${sceneGifts.length})`}
+              subtitle={unlocked ? `${openedCount} of ${sceneGifts.length} opened` : 'Locked until Dec 25'}
+              onClose={() => setSheet(null)}
+            >
+              {unlocked && sceneGifts.length > 0 && (
+                <div className="list-progress">
+                  <div className="list-progress-bar">
+                    <span style={{ width: `${Math.round((openedCount / sceneGifts.length) * 100)}%` }} />
+                  </div>
+                </div>
+              )}
+
+              <div className="list-filters">
+                {[
+                  { id: 'all', label: `All (${sceneGifts.length})` },
+                  ...(unlocked ? [{ id: 'unopened', label: `Unopened (${unopened})` }] : []),
+                  { id: 'gifts', label: `Gifts (${counts.gifts})` },
+                  { id: 'letters', label: `Letters (${counts.letters})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={'chip' + (listFilter === f.id ? ' on' : '')}
+                    onClick={() => setListFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredList.length === 0 ? (
+                <p className="muted center list-empty">
+                  {listFilter === 'unopened'
+                    ? 'You have opened everything!'
+                    : sceneGifts.length === 0
+                    ? 'No gifts yet. Share your link to collect some.'
+                    : 'Nothing in this filter.'}
+                </p>
+              ) : (
+                <ul className="gift-list">
+                  {filteredList.map((g) => {
+                    const idx = sceneGifts.findIndex((x) => x.id === g.id)
+                    const c = contents?.[g.id]
+                    const fromName = c ? (c.anonymous || !c.name ? 'Secret Santa' : c.name) : null
+                    return (
+                      <li key={g.id}>
+                        <button
+                          onClick={() => {
+                            setSheet(null)
+                            onItemTap(g)
+                          }}
+                        >
+                          <span
+                            className="gl-icon"
+                            style={{
+                              background: g.kind === 'gift' ? g.look.color : '#f3ead7',
+                              color: g.kind === 'gift' ? '#fff' : '#5b3a1e',
+                            }}
+                          >
+                            {g.kind === 'gift' ? <IconGift size={18} /> : <IconMail size={18} />}
+                          </span>
+                          <span className="gl-text">
+                            <b>{fromName || (g.kind === 'gift' ? `Gift #${idx + 1}` : `Letter #${idx + 1}`)}</b>
+                            <small>{unlocked ? (g.opened ? 'Opened' : 'Tap to open') : 'Sealed until Dec 25'}</small>
+                          </span>
+                          {unlocked && !g.opened && <span className="gl-new">NEW</span>}
+                          {unlocked && g.opened && <span className="gl-done">Opened</span>}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
             </Sheet>
           </div>
         </div>
@@ -507,9 +581,12 @@ export default function TreePage() {
 
       {reveal && (
         <Reveal
+          key={reveal.id}
           item={reveal}
           content={contents?.[reveal.id]}
           alreadyOpened={opened.has(reveal.id) || !!reveal.opened}
+          remainingCount={sceneGifts.filter((g) => !g.opened && g.id !== reveal.id).length}
+          onNext={openNextUnopened}
           onClose={() => setReveal(null)}
           onOpened={markOpened}
         />

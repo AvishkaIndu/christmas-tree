@@ -825,6 +825,16 @@ h1, h2, h3, h4, p { margin: 0; }
 .gl-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .gl-text small { color: var(--muted); font-size: 12px; }
 .gl-new { font-size: 10.5px; font-weight: 700; background: var(--crimson); color: #fff; padding: 3px 8px; border-radius: 999px; }
+.gl-done { font-size: 11px; font-weight: 600; color: var(--muted); padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.list-progress { margin-bottom: 12px; }
+.list-progress-bar { height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.list-progress-bar span { display: block; height: 100%; border-radius: 5px; background: #4ade80; transition: width 0.3s ease; }
+.list-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+.list-filters::-webkit-scrollbar { display: none; }
+.list-filters .chip { flex: none; height: 32px; font-size: 12px; padding: 0 11px; }
+.list-empty { padding: 32px 12px; }
+.stationery-next { margin-top: 4px; background: #181a20; color: #fff; }
+.stationery-next:hover { background: #000; }
 
 /* ---------- toast ---------- */
 .toast {

@@ -17,7 +17,7 @@ function fmtDate(iso) {
 }
 
 /** Opening animation + refined contents view of a gift or letter (owner only). */
-export default function Reveal({ item, content, alreadyOpened = false, onClose, onOpened }) {
+export default function Reveal({ item, content, alreadyOpened = false, remainingCount = 0, onNext, onClose, onOpened }) {
   const [stage, setStage] = useState(alreadyOpened ? 'open' : 'closed') // closed -> shaking -> open
   const isLetter = item.kind === 'letter'
 
@@ -96,6 +96,11 @@ export default function Reveal({ item, content, alreadyOpened = false, onClose, 
                 <span className="stationery-label">From</span>
                 <b>{sender}</b>
               </div>
+              {onNext && remainingCount > 0 && (
+                <button type="button" className="btn primary big stationery-next" onClick={onNext}>
+                  Next unopened ({remainingCount} left)
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -164,9 +169,16 @@ export default function Reveal({ item, content, alreadyOpened = false, onClose, 
 
           {content.message && <div className="opened-msg">{content.message}</div>}
 
-          <button type="button" className="btn ghost big" onClick={onClose}>
-            Done
-          </button>
+          <div className="row">
+            <button type="button" className="btn ghost grow" onClick={onClose}>
+              Done
+            </button>
+            {onNext && remainingCount > 0 && (
+              <button type="button" className="btn primary grow" onClick={onNext}>
+                Next ({remainingCount} left)
+              </button>
+            )}
+          </div>
         </div>
       )}
     </Modal>
